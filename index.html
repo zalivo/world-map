@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wandr - where have you been?</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0f0e24;
+            --bg-card: #1a1940;
+            --bg-card-hover: #222158;
+            --text: #f0ecff;
+            --text-dim: #7b78a0;
+            --accent: #5ce0d2;
+            --border: rgba(92, 224, 210, 0.12);
+            --country-default: #181738;
+            --country-hover: #26255a;
+            --country-stroke: #2a2860;
+            --dur-1: #5ce0d2;
+            --dur-2: #ffe45e;
+            --dur-3: #ff7eb3;
+            --dur-4: #7c5cff;
+            --dur-5: #ff5252;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 500;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(92, 224, 210, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(124, 92, 255, 0.06) 0%, transparent 50%),
+                var(--bg);
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8rem 1.6rem;
+            background: rgba(26, 25, 64, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .logo h1 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #7c5cff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo .tagline {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            padding-left: 0.5rem;
+            border-left: 2px solid var(--border);
+        }
+
+        #score-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: var(--bg-card);
+            padding: 0.45rem 1rem;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+        }
+
+        #score-badge .value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        #score-badge .label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* ── Main Layout ── */
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ── Map ── */
+        #map-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        #map-container:active { cursor: grabbing; }
+        #map-container svg { width: 100%; height: 100%; display: block; }
+
+        .graticule {
+            fill: none;
+            stroke: rgba(92, 224, 210, 0.06);
+            stroke-width: 0.3;
+            pointer-events: none;
+        }
+
+        .sphere {
+            fill: none;
+            stroke: rgba(92, 224, 210, 0.1);
+            stroke-width: 0.8;
+            pointer-events: none;
+        }
+
+        .country-path {
+            fill: var(--country-default);
+            stroke: var(--country-stroke);
+            stroke-width: 0.4;
+            cursor: pointer;
+            transition: fill 0.3s, stroke 0.3s, filter 0.3s;
+        }
+
+        .country-path:hover {
+            fill: var(--country-hover);
+            stroke: rgba(92, 224, 210, 0.3);
+        }
+
+        .country-path.dur-1 { fill: var(--dur-1); stroke: rgba(92, 224, 210, 0.5); filter: drop-shadow(0 0 8px rgba(92, 224, 210, 0.35)); }
+        .country-path.dur-2 { fill: var(--dur-2); stroke: rgba(255, 228, 94, 0.5); filter: drop-shadow(0 0 8px rgba(255, 228, 94, 0.35)); }
+        .country-path.dur-3 { fill: var(--dur-3); stroke: rgba(255, 126, 179, 0.5); filter: drop-shadow(0 0 8px rgba(255, 126, 179, 0.35)); }
+        .country-path.dur-4 { fill: var(--dur-4); stroke: rgba(124, 92, 255, 0.5); filter: drop-shadow(0 0 8px rgba(124, 92, 255, 0.4)); }
+        .country-path.dur-5 { fill: var(--dur-5); stroke: rgba(255, 82, 82, 0.5); filter: drop-shadow(0 0 10px rgba(255, 82, 82, 0.4)); }
+
+        .country-path.dur-1:hover { fill: #78ede1; }
+        .country-path.dur-2:hover { fill: #ffea7a; }
+        .country-path.dur-3:hover { fill: #ff9ac5; }
+        .country-path.dur-4:hover { fill: #9678ff; }
+        .country-path.dur-5:hover { fill: #ff7070; }
+
+        /* ── Tooltip ── */
+        #tooltip {
+            position: fixed;
+            padding: 0.4rem 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.12s;
+            z-index: 100;
+            white-space: nowrap;
+        }
+
+        #tooltip.visible { opacity: 1; }
+        #tooltip .tip-dur {
+            color: var(--accent);
+            font-size: 0.7rem;
+            margin-left: 0.4rem;
+            font-weight: 500;
+        }
+
+        /* ── Zoom Controls ── */
+        #zoom-controls {
+            position: absolute;
+            bottom: 1.2rem;
+            right: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 5;
+        }
+
+        #zoom-controls button {
+            width: 38px;
+            height: 38px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-dim);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        #zoom-controls button:hover {
+            color: var(--accent);
+            background: var(--bg-card-hover);
+            border-color: rgba(92, 224, 210, 0.25);
+            transform: scale(1.08);
+        }
+
+        /* ── Loading ── */
+        #loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            z-index: 20;
+            background: var(--bg);
+            transition: opacity 0.6s;
+        }
+
+        #loading.hidden { opacity: 0; pointer-events: none; }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(92, 224, 210, 0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #loading span {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+        }
+
+        /* ── Sidebar ── */
+        aside {
+            width: 290px;
+            background: rgba(26, 25, 64, 0.85);
+            border-left: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+        #stats-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+            padding: 1.2rem;
+        }
+
+        .stat {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 1rem 0.8rem;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        #stat-points { color: var(--accent); }
+        #stat-countries { color: #7c5cff; }
+
+        .stat-label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-top: 0.25rem;
+        }
+
+        /* ── Legend ── */
+        #legend {
+            padding: 0.8rem 1.2rem;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        #legend h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 0.6rem;
+        }
+
+        .legend-items { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            background: var(--bg-card);
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .legend-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .legend-item .legend-pts {
+            color: var(--text);
+            font-size: 0.65rem;
+            font-weight: 700;
+            opacity: 0.6;
+        }
+
+        /* ── Visited List ── */
+        #visited-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #visited-section h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            padding: 0.9rem 1.2rem 0.5rem;
+        }
+
+        #country-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 0.8rem 1rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(92, 224, 210, 0.15) transparent;
+        }
+
+        #country-list::-webkit-scrollbar { width: 5px; }
+        #country-list::-webkit-scrollbar-thumb { background: rgba(92, 224, 210, 0.15); border-radius: 3px; }
+
+        .country-entry {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.5rem 0.6rem;
+            margin-bottom: 0.3rem;
+            background: var(--bg-card);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+            transition: all 0.2s;
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        .country-entry:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border);
+            transform: translateX(3px);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.92) translateY(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .country-entry .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .country-entry .name {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text);
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .country-entry .dur-badge {
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 0.15rem 0.45rem;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .dur-badge-1 { background: rgba(92, 224, 210, 0.15); color: var(--dur-1); }
+        .dur-badge-2 { background: rgba(255, 228, 94, 0.15); color: var(--dur-2); }
+        .dur-badge-3 { background: rgba(255, 126, 179, 0.15); color: var(--dur-3); }
+        .dur-badge-4 { background: rgba(124, 92, 255, 0.15); color: var(--dur-4); }
+        .dur-badge-5 { background: rgba(255, 82, 82, 0.15); color: var(--dur-5); }
+
+        #empty-state {
+            padding: 2rem 1rem;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        #empty-state .empty-icon {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        #reset-btn {
+            margin: 0.6rem 1.2rem 1rem;
+            padding: 0.55rem;
+            background: rgba(255, 82, 82, 0.08);
+            border: 1px solid rgba(255, 82, 82, 0.2);
+            border-radius: 10px;
+            color: rgba(255, 82, 82, 0.7);
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        #reset-btn:hover {
+            background: rgba(255, 82, 82, 0.15);
+            color: #ff5252;
+            border-color: rgba(255, 82, 82, 0.35);
+            transform: scale(1.02);
+        }
+
+        /* ── Modal ── */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 14, 36, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        #modal-overlay.open { opacity: 1; pointer-events: all; }
+
+        #modal {
+            background: linear-gradient(160deg, #1e1d48, #151434);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.8rem 2rem;
+            min-width: 350px;
+            max-width: 90vw;
+            transform: translateY(16px) scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.5), 0 0 40px rgba(92, 224, 210, 0.05);
+        }
+
+        #modal-overlay.open #modal { transform: translateY(0) scale(1); }
+
+        #modal h2 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 0.15rem;
+        }
+
+        #modal .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 1.2rem;
+        }
+
+        #duration-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .dur-option {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.7rem 0.9rem;
+            border: 2px solid rgba(255,255,255,0.04);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .dur-option:hover {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.1);
+            transform: translateX(3px);
+        }
+
+        .dur-option.selected {
+            border-color: var(--accent);
+            background: rgba(92, 224, 210, 0.08);
+            transform: translateX(3px);
+        }
+
+        .dur-option .swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+
+        .dur-option.selected .swatch { transform: scale(1.25); }
+
+        .dur-option .dur-text {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text);
+            flex: 1;
+        }
+
+        .dur-option .dur-pts {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            background: rgba(255,255,255,0.05);
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+        }
+
+        .dur-option.selected .dur-pts {
+            color: var(--accent);
+            background: rgba(92, 224, 210, 0.12);
+        }
+
+        #modal-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        #modal-actions button {
+            padding: 0.6rem 1.3rem;
+            border-radius: 10px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        #modal-cancel {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-dim);
+        }
+
+        #modal-cancel:hover { color: var(--text); background: rgba(255,255,255,0.1); }
+
+        #modal-remove {
+            background: rgba(255, 82, 82, 0.1);
+            color: rgba(255, 82, 82, 0.8);
+            margin-right: auto;
+        }
+
+        #modal-remove:hover { background: rgba(255, 82, 82, 0.18); color: #ff5252; }
+        #modal-remove.hidden { display: none; }
+
+        #modal-confirm {
+            background: linear-gradient(135deg, var(--accent), #45c7ba);
+            color: #0f0e24;
+            font-weight: 700;
+        }
+
+        #modal-confirm:hover { transform: scale(1.04); box-shadow: 0 4px 20px rgba(92, 224, 210, 0.3); }
+        #modal-confirm:disabled { opacity: 0.3; cursor: default; transform: none; box-shadow: none; }
+
+        /* ── Mobile sidebar toggle ── */
+        #sidebar-toggle {
+            display: none;
+            position: absolute;
+            bottom: 1.2rem;
+            left: 1.2rem;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 15;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        #sidebar-toggle:hover { transform: scale(1.08); }
+
+        @media (max-width: 768px) {
+            header { padding: 0.7rem 1rem; }
+            .logo .tagline { display: none; }
+
+            aside {
+                position: absolute;
+                right: 0;
+                top: 0;
+                bottom: 0;
+                transform: translateX(100%);
+                transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+                z-index: 12;
+                box-shadow: -20px 0 60px rgba(0,0,0,0.5);
+            }
+
+            aside.open { transform: translateX(0); }
+            #sidebar-toggle { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <div class="logo">
+                <h1>wandr</h1>
+                <span class="tagline">where have you been?</span>
+            </div>
+            <div id="score-badge">
+                <span class="value" id="header-points">0</span>
+                <span class="label">pts</span>
+            </div>
+        </header>
+
+        <main>
+            <div id="map-container">
+                <div id="loading">
+                    <div class="spinner"></div>
+                    <span>loading the world...</span>
+                </div>
+                <div id="tooltip"></div>
+                <div id="zoom-controls">
+                    <button id="zoom-in" title="Zoom in">+</button>
+                    <button id="zoom-out" title="Zoom out">&minus;</button>
+                    <button id="zoom-reset" title="Reset view">&#x21BB;</button>
+                </div>
+                <button id="sidebar-toggle">&#9776;</button>
+            </div>
+
+            <aside id="sidebar">
+                <div id="stats-panel">
+                    <div class="stat">
+                        <span class="stat-value" id="stat-points">0</span>
+                        <span class="stat-label">Points</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="stat-countries">0</span>
+                        <span class="stat-label">Countries</span>
+                    </div>
+                </div>
+                <div id="legend">
+                    <h3>How long?</h3>
+                    <div class="legend-items">
+                        <div class="legend-item"><span class="legend-swatch" style="background:var(--dur-1)"></span>1 day<span class="legend-pts">1pt</span></div>
+                        <div class="legend-item"><span class="legend-swatch" style="background:var(--dur-2)"></span>1 week<span class="legend-pts">2pt</span></div>
+                        <div class="legend-item"><span class="legend-swatch" style="background:var(--dur-3)"></span>1 month<span class="legend-pts">3pt</span></div>
+                        <div class="legend-item"><span class="legend-swatch" style="background:var(--dur-4)"></span>1 year<span class="legend-pts">4pt</span></div>
+                        <div class="legend-item"><span class="legend-swatch" style="background:var(--dur-5)"></span>2+ yrs<span class="legend-pts">5pt</span></div>
+                    </div>
+                </div>
+                <div id="visited-section">
+                    <h3>Your travels</h3>
+                    <div id="country-list">
+                        <div id="empty-state">
+                            <span class="empty-icon">&#127758;</span>
+                            tap any country to start!
+                        </div>
+                    </div>
+                </div>
+                <button id="reset-btn">Start over</button>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-overlay">
+        <div id="modal">
+            <h2 id="modal-country-name"></h2>
+            <p class="subtitle">How long did you stay?</p>
+            <div id="duration-options"></div>
+            <div id="modal-actions">
+                <button id="modal-remove" class="hidden">Remove</button>
+                <button id="modal-cancel">Cancel</button>
+                <button id="modal-confirm" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+    <script>
+    (function () {
+        const DURATIONS = [
+            { level: 1, label: '1 day',    points: 1, color: '#5ce0d2' },
+            { level: 2, label: '1 week',   points: 2, color: '#ffe45e' },
+            { level: 3, label: '1 month',  points: 3, color: '#ff7eb3' },
+            { level: 4, label: '1 year',   points: 4, color: '#7c5cff' },
+            { level: 5, label: '2+ years', points: 5, color: '#ff5252' },
+        ];
+
+        const STORAGE_KEY = 'wandr-data';
+
+        const COUNTRY_NAMES = {
+            "004":"Afghanistan","008":"Albania","010":"Antarctica","012":"Algeria",
+            "024":"Angola","031":"Azerbaijan","032":"Argentina","036":"Australia",
+            "040":"Austria","044":"Bahamas","048":"Bahrain","050":"Bangladesh",
+            "051":"Armenia","056":"Belgium","060":"Bermuda","064":"Bhutan",
+            "068":"Bolivia","070":"Bosnia and Herzegovina","072":"Botswana",
+            "076":"Brazil","084":"Belize","090":"Solomon Islands","096":"Brunei",
+            "100":"Bulgaria","104":"Myanmar","108":"Burundi","112":"Belarus",
+            "116":"Cambodia","120":"Cameroon","124":"Canada","132":"Cape Verde",
+            "140":"Central African Republic","144":"Sri Lanka","148":"Chad",
+            "152":"Chile","156":"China","158":"Taiwan","170":"Colombia",
+            "174":"Comoros","175":"Mayotte","178":"Congo","180":"DR Congo",
+            "188":"Costa Rica","191":"Croatia","192":"Cuba","196":"Cyprus",
+            "203":"Czech Republic","204":"Benin","208":"Denmark",
+            "214":"Dominican Republic","218":"Ecuador","222":"El Salvador",
+            "226":"Equatorial Guinea","231":"Ethiopia","232":"Eritrea",
+            "233":"Estonia","238":"Falkland Islands","242":"Fiji","246":"Finland",
+            "250":"France","254":"French Guiana","258":"French Polynesia",
+            "260":"French Southern Territories","262":"Djibouti","266":"Gabon",
+            "268":"Georgia","270":"Gambia","275":"Palestine","276":"Germany",
+            "288":"Ghana","296":"Kiribati","300":"Greece","304":"Greenland",
+            "320":"Guatemala","324":"Guinea","328":"Guyana","332":"Haiti",
+            "340":"Honduras","344":"Hong Kong","348":"Hungary","352":"Iceland",
+            "356":"India","360":"Indonesia","364":"Iran","368":"Iraq",
+            "372":"Ireland","376":"Israel","380":"Italy","384":"Ivory Coast",
+            "388":"Jamaica","392":"Japan","398":"Kazakhstan","400":"Jordan",
+            "404":"Kenya","408":"North Korea","410":"South Korea","414":"Kuwait",
+            "417":"Kyrgyzstan","418":"Laos","422":"Lebanon","426":"Lesotho",
+            "428":"Latvia","430":"Liberia","434":"Libya","440":"Lithuania",
+            "442":"Luxembourg","446":"Macao","450":"Madagascar","454":"Malawi",
+            "458":"Malaysia","462":"Maldives","466":"Mali","470":"Malta",
+            "478":"Mauritania","480":"Mauritius","484":"Mexico","492":"Monaco",
+            "496":"Mongolia","498":"Moldova","499":"Montenegro","504":"Morocco",
+            "508":"Mozambique","512":"Oman","516":"Namibia","520":"Nauru",
+            "524":"Nepal","528":"Netherlands","540":"New Caledonia",
+            "548":"Vanuatu","554":"New Zealand","558":"Nicaragua","562":"Niger",
+            "566":"Nigeria","578":"Norway","586":"Pakistan","591":"Panama",
+            "598":"Papua New Guinea","600":"Paraguay","604":"Peru",
+            "608":"Philippines","616":"Poland","620":"Portugal",
+            "624":"Guinea-Bissau","626":"Timor-Leste","630":"Puerto Rico",
+            "634":"Qatar","642":"Romania","643":"Russia","646":"Rwanda",
+            "682":"Saudi Arabia","686":"Senegal","688":"Serbia",
+            "690":"Seychelles","694":"Sierra Leone","702":"Singapore",
+            "703":"Slovakia","704":"Vietnam","705":"Slovenia","706":"Somalia",
+            "710":"South Africa","716":"Zimbabwe","724":"Spain",
+            "728":"South Sudan","729":"Sudan","732":"Western Sahara",
+            "740":"Suriname","748":"Eswatini","752":"Sweden","756":"Switzerland",
+            "760":"Syria","762":"Tajikistan","764":"Thailand","768":"Togo",
+            "776":"Tonga","780":"Trinidad and Tobago","784":"United Arab Emirates",
+            "788":"Tunisia","792":"Turkey","795":"Turkmenistan","800":"Uganda",
+            "804":"Ukraine","807":"North Macedonia","818":"Egypt",
+            "826":"United Kingdom","834":"Tanzania","840":"United States",
+            "854":"Burkina Faso","858":"Uruguay","860":"Uzbekistan",
+            "862":"Venezuela","876":"Wallis and Futuna","882":"Samoa",
+            "887":"Yemen","894":"Zambia","900":"Kosovo","-99":"Northern Cyprus"
+        };
+
+        let visited = loadState();
+        let selectedId = null;
+        let modalLevel = null;
+
+        const tooltip       = document.getElementById('tooltip');
+        const modalOverlay  = document.getElementById('modal-overlay');
+        const modalName     = document.getElementById('modal-country-name');
+        const modalOptions  = document.getElementById('duration-options');
+        const modalConfirm  = document.getElementById('modal-confirm');
+        const modalCancel   = document.getElementById('modal-cancel');
+        const modalRemove   = document.getElementById('modal-remove');
+        const countryList   = document.getElementById('country-list');
+        const sidebar       = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+
+        DURATIONS.forEach(d => {
+            const el = document.createElement('div');
+            el.className = 'dur-option';
+            el.dataset.level = d.level;
+            el.innerHTML = `
+                <span class="swatch" style="background:${d.color}"></span>
+                <span class="dur-text">${d.label}</span>
+                <span class="dur-pts">${d.points} pt${d.points > 1 ? 's' : ''}</span>
+            `;
+            el.addEventListener('click', () => selectDuration(d.level));
+            modalOptions.appendChild(el);
+        });
+
+        const container = document.getElementById('map-container');
+        const svg = d3.select(container).append('svg').attr('id', 'world-svg');
+        const g = svg.append('g');
+
+        const projection = d3.geoNaturalEarth1();
+        const pathGen = d3.geoPath().projection(projection);
+
+        g.append('path').datum(d3.geoGraticule10()).attr('class', 'graticule').attr('d', pathGen);
+        g.append('path').datum({ type: 'Sphere' }).attr('class', 'sphere').attr('d', pathGen);
+
+        const zoom = d3.zoom()
+            .scaleExtent([1, 12])
+            .on('zoom', (e) => g.attr('transform', e.transform));
+        svg.call(zoom);
+
+        document.getElementById('zoom-in').addEventListener('click', () => svg.transition().duration(350).call(zoom.scaleBy, 1.5));
+        document.getElementById('zoom-out').addEventListener('click', () => svg.transition().duration(350).call(zoom.scaleBy, 1 / 1.5));
+        document.getElementById('zoom-reset').addEventListener('click', () => svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity));
+
+        d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+            .then(world => {
+                const countries = topojson.feature(world, world.objects.countries);
+                fitProjection(countries);
+                g.select('.graticule').attr('d', pathGen);
+                g.select('.sphere').attr('d', pathGen);
+
+                g.selectAll('.country-path')
+                    .data(countries.features)
+                    .enter()
+                    .append('path')
+                    .attr('class', d => 'country-path' + (visited[d.id] ? ` dur-${visited[d.id]}` : ''))
+                    .attr('d', pathGen)
+                    .attr('data-id', d => d.id)
+                    .attr('data-name', d => COUNTRY_NAMES[d.id] || `Country ${d.id}`)
+                    .on('click', (e, d) => openModal(d.id))
+                    .on('mouseenter', showTooltip)
+                    .on('mousemove', moveTooltip)
+                    .on('mouseleave', hideTooltip);
+
+                g.selectAll('.country-path[class*="dur-"]').raise();
+                document.getElementById('loading').classList.add('hidden');
+                updateStats();
+                renderVisitedList();
+            })
+            .catch(() => {
+                document.getElementById('loading').innerHTML = '<span style="color:#ff5252">Could not load map data :(</span>';
+            });
+
+        function fitProjection(geojson) {
+            projection.fitSize([container.clientWidth, container.clientHeight], geojson);
+        }
+
+        window.addEventListener('resize', () => {
+            const data = g.selectAll('.country-path').data();
+            if (!data.length) return;
+            projection.fitSize([container.clientWidth, container.clientHeight], { type: 'FeatureCollection', features: data });
+            g.selectAll('.country-path').attr('d', pathGen);
+            g.select('.graticule').attr('d', pathGen);
+            g.select('.sphere').attr('d', pathGen);
+        });
+
+        function showTooltip(e, d) {
+            const name = COUNTRY_NAMES[d.id] || `Country ${d.id}`;
+            const lv = visited[d.id];
+            tooltip.innerHTML = name + (lv ? `<span class="tip-dur">${DURATIONS[lv - 1].label}</span>` : '');
+            tooltip.classList.add('visible');
+            moveTooltip(e);
+        }
+
+        function moveTooltip(e) {
+            tooltip.style.left = (e.clientX + 14) + 'px';
+            tooltip.style.top = (e.clientY - 10) + 'px';
+        }
+
+        function hideTooltip() { tooltip.classList.remove('visible'); }
+
+        function openModal(countryId) {
+            selectedId = countryId;
+            modalLevel = visited[countryId] || null;
+            modalName.textContent = COUNTRY_NAMES[countryId] || `Country ${countryId}`;
+            modalRemove.classList.toggle('hidden', !visited[countryId]);
+            modalConfirm.disabled = !modalLevel;
+            modalOptions.querySelectorAll('.dur-option').forEach(el => {
+                el.classList.toggle('selected', parseInt(el.dataset.level) === modalLevel);
+            });
+            modalOverlay.classList.add('open');
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('open');
+            selectedId = null;
+            modalLevel = null;
+        }
+
+        function selectDuration(level) {
+            modalLevel = level;
+            modalConfirm.disabled = false;
+            modalOptions.querySelectorAll('.dur-option').forEach(el => {
+                el.classList.toggle('selected', parseInt(el.dataset.level) === level);
+            });
+        }
+
+        function confirmSelection() {
+            if (!selectedId || !modalLevel) return;
+            visited[selectedId] = modalLevel;
+            applyCountryClass(selectedId, modalLevel);
+            saveState(); updateStats(); renderVisitedList(); closeModal();
+        }
+
+        function removeSelection() {
+            if (!selectedId) return;
+            delete visited[selectedId];
+            applyCountryClass(selectedId, null);
+            saveState(); updateStats(); renderVisitedList(); closeModal();
+        }
+
+        function applyCountryClass(id, level) {
+            const el = g.select(`[data-id="${id}"]`);
+            el.attr('class', 'country-path' + (level ? ` dur-${level}` : ''));
+            if (level) el.raise();
+        }
+
+        modalConfirm.addEventListener('click', confirmSelection);
+        modalCancel.addEventListener('click', closeModal);
+        modalRemove.addEventListener('click', removeSelection);
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        function updateStats() {
+            const ids = Object.keys(visited);
+            const total = ids.reduce((sum, id) => sum + (visited[id] || 0), 0);
+            animateNumber('stat-points', total);
+            animateNumber('stat-countries', ids.length);
+            animateNumber('header-points', total);
+        }
+
+        function animateNumber(elId, target) {
+            const el = document.getElementById(elId);
+            const current = parseInt(el.textContent) || 0;
+            if (current === target) return;
+            const diff = target - current;
+            const steps = Math.min(Math.abs(diff), 20);
+            let step = 0;
+            const interval = setInterval(() => {
+                step++;
+                const eased = 1 - Math.pow(1 - step / steps, 3);
+                el.textContent = Math.round(current + diff * eased);
+                if (step >= steps) { el.textContent = target; clearInterval(interval); }
+            }, 350 / steps);
+        }
+
+        function renderVisitedList() {
+            const ids = Object.keys(visited);
+            if (!ids.length) {
+                countryList.innerHTML = '<div id="empty-state"><span class="empty-icon">&#127758;</span>tap any country to start!</div>';
+                return;
+            }
+            ids.sort((a, b) => {
+                const d = visited[b] - visited[a];
+                return d !== 0 ? d : (COUNTRY_NAMES[a] || '').localeCompare(COUNTRY_NAMES[b] || '');
+            });
+            countryList.innerHTML = ids.map((id, i) => {
+                const dur = DURATIONS[visited[id] - 1];
+                const name = COUNTRY_NAMES[id] || `Country ${id}`;
+                return `<div class="country-entry" data-id="${id}" style="animation-delay:${i * 0.04}s">
+                    <span class="dot" style="background:${dur.color}"></span>
+                    <span class="name">${name}</span>
+                    <span class="dur-badge dur-badge-${dur.level}">${dur.label}</span>
+                </div>`;
+            }).join('');
+            countryList.querySelectorAll('.country-entry').forEach(el => {
+                el.addEventListener('click', () => openModal(el.dataset.id));
+            });
+        }
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            if (!Object.keys(visited).length) return;
+            if (!confirm('Start over? This will clear all your travels.')) return;
+            Object.keys(visited).forEach(id => applyCountryClass(id, null));
+            visited = {};
+            saveState(); updateStats(); renderVisitedList();
+        });
+
+        sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(visited)); } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                return d && typeof d === 'object' ? d : {};
+            } catch (e) { return {}; }
+        }
+    })();
+    </script>
+</body>
+</html>
